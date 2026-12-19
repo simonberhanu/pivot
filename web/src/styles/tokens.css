@@ -1,0 +1,111 @@
+/*
+ * Pivot design tokens. One set per theme, switched with <html data-theme="…">.
+ * Stage colours: --{saved|applied|interview|offer}-{tx|bg|bd|dot|on|glow}
+ *   tx   text on the stage tint      bg  badge/pill tint     bd  border
+ *   dot  progress + graphics         on  selected pill tint  glow  neon halo (none in flat themes)
+ */
+
+:root {
+  --font-ui: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius-card: 16px;
+  --radius-control: 10px;
+  --tap: 44px;
+  --nav-h: 72px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* flat defaults, overridden by neon themes */
+  --btn: #2f55d4;
+  --btn-text: #ffffff;
+  --btn-glow: none;
+  --card-glow: none;
+  --logo-glow: none;
+  --word-glow: none;
+  --check: #2f55d4;
+  --danger: #ff9b9b;
+  --saved-glow: none;
+  --applied-glow: none;
+  --interview-glow: none;
+  --offer-glow: none;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #121417; --surface: #1a1d22; --surface-2: #22262c; --border: #2a2f36;
+  --text: #f2f3f0; --muted: #a1a7b0; --faint: #8a9099; --track: #3a4048;
+  --accent: #8ca3f5; --dl-bg: rgba(47, 85, 212, 0.18); --nav-bg: #16181c; --logo: #8ca3f5; --scrim: rgba(0, 0, 0, 0.6);
+  --saved-tx: #c9cdd3; --saved-bg: rgba(255, 255, 255, 0.05); --saved-bd: rgba(255, 255, 255, 0.14); --saved-dot: #8a9099; --saved-on: rgba(255, 255, 255, 0.11);
+  --applied-tx: #aab6c8; --applied-bg: rgba(100, 116, 139, 0.16); --applied-bd: rgba(100, 116, 139, 0.45); --applied-dot: #64748b; --applied-on: rgba(100, 116, 139, 0.3);
+  --interview-tx: #5ed3c6; --interview-bg: rgba(15, 148, 136, 0.16); --interview-bd: rgba(15, 148, 136, 0.5); --interview-dot: #0f9488; --interview-on: rgba(15, 148, 136, 0.3);
+  --offer-tx: #5fd39a; --offer-bg: rgba(30, 158, 99, 0.16); --offer-bd: rgba(30, 158, 99, 0.5); --offer-dot: #1e9e63; --offer-on: rgba(30, 158, 99, 0.3);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f7f7f5; --surface: #ffffff; --surface-2: #f0f0ec; --border: #e3e3de;
+  --text: #181a1f; --muted: #555b64; --faint: #666c76; --track: #d3d4ce;
+  --accent: #2f55d4; --dl-bg: rgba(47, 85, 212, 0.1); --nav-bg: #ffffff; --logo: #2f55d4; --scrim: rgba(24, 26, 31, 0.35); --danger: #b42318;
+  --saved-tx: #4a5059; --saved-bg: #f0f0ec; --saved-bd: #d8d8d2; --saved-dot: #8a9099; --saved-on: #e4e4de;
+  --applied-tx: #475569; --applied-bg: rgba(100, 116, 139, 0.1); --applied-bd: rgba(100, 116, 139, 0.35); --applied-dot: #64748b; --applied-on: rgba(100, 116, 139, 0.22);
+  --interview-tx: #0b6b62; --interview-bg: rgba(15, 148, 136, 0.1); --interview-bd: rgba(15, 148, 136, 0.35); --interview-dot: #0f9488; --interview-on: rgba(15, 148, 136, 0.22);
+  --offer-tx: #13704a; --offer-bg: rgba(30, 158, 99, 0.1); --offer-bd: rgba(30, 158, 99, 0.35); --offer-dot: #1e9e63; --offer-on: rgba(30, 158, 99, 0.22);
+}
+
+/* ---------- neon themes ---------- */
+
+[data-theme^='neon-'] { color-scheme: dark; --scrim: rgba(0, 0, 0, 0.65); }
+
+[data-theme='neon-cobalt'] {
+  --glow-rgb: 77, 124, 255;
+  --bg: #05070d; --surface: #0b1020; --surface-2: #121933; --border: rgba(77, 124, 255, 0.28);
+  --text: #eef2ff; --muted: #a3adc8; --faint: #8790ad; --track: #263052;
+  --accent: #7b9cff; --dl-bg: rgba(77, 124, 255, 0.18); --nav-bg: #070a14; --logo: #6e93ff;
+  --btn: #4d7cff; --btn-text: #05070d; --check: #4d7cff;
+  --saved-tx: #c3cae0; --saved-bg: rgba(195, 202, 224, 0.06); --saved-bd: rgba(195, 202, 224, 0.25); --saved-dot: #9aa3bf; --saved-on: rgba(195, 202, 224, 0.14);
+  --applied-tx: #b7c6e6; --applied-bg: rgba(140, 165, 210, 0.1); --applied-bd: rgba(140, 165, 210, 0.45); --applied-dot: #8ca5d2; --applied-on: rgba(140, 165, 210, 0.22); --applied-glow: 0 0 10px rgba(140, 165, 210, 0.35);
+  --interview-tx: #3df5e0; --interview-bg: rgba(0, 240, 208, 0.08); --interview-bd: rgba(0, 240, 208, 0.6); --interview-dot: #00f0d0; --interview-on: rgba(0, 240, 208, 0.18); --interview-glow: 0 0 10px rgba(0, 240, 208, 0.45);
+  --offer-tx: #5cff9d; --offer-bg: rgba(57, 255, 136, 0.08); --offer-bd: rgba(57, 255, 136, 0.6); --offer-dot: #39ff88; --offer-on: rgba(57, 255, 136, 0.18); --offer-glow: 0 0 10px rgba(57, 255, 136, 0.45);
+}
+
+[data-theme='neon-synth'] {
+  --glow-rgb: 255, 43, 214;
+  --bg: #0d0618; --surface: #170b2a; --surface-2: #211139; --border: rgba(255, 43, 214, 0.25);
+  --text: #fbefff; --muted: #c2a9d6; --faint: #a08bb8; --track: #3a2456;
+  --accent: #ff6be6; --dl-bg: rgba(255, 43, 214, 0.16); --nav-bg: #0f071d; --logo: #ff4fe0;
+  --btn: #ff2bd6; --btn-text: #14051f; --check: #ff2bd6;
+  --saved-tx: #d6c6e6; --saved-bg: rgba(214, 198, 230, 0.06); --saved-bd: rgba(214, 198, 230, 0.22); --saved-dot: #a08bb8; --saved-on: rgba(214, 198, 230, 0.14);
+  --applied-tx: #c6b3ff; --applied-bg: rgba(167, 139, 250, 0.1); --applied-bd: rgba(167, 139, 250, 0.5); --applied-dot: #a78bfa; --applied-on: rgba(167, 139, 250, 0.22); --applied-glow: 0 0 10px rgba(167, 139, 250, 0.4);
+  --interview-tx: #4df3ff; --interview-bg: rgba(0, 229, 255, 0.08); --interview-bd: rgba(0, 229, 255, 0.6); --interview-dot: #00e5ff; --interview-on: rgba(0, 229, 255, 0.18); --interview-glow: 0 0 10px rgba(0, 229, 255, 0.5);
+  --offer-tx: #ffe45c; --offer-bg: rgba(255, 214, 10, 0.08); --offer-bd: rgba(255, 214, 10, 0.55); --offer-dot: #ffd60a; --offer-on: rgba(255, 214, 10, 0.18); --offer-glow: 0 0 10px rgba(255, 214, 10, 0.45);
+}
+
+[data-theme='neon-signal'] {
+  --glow-rgb: 255, 56, 100;
+  --bg: #0a0a10; --surface: #13131d; --surface-2: #1c1c2a; --border: rgba(255, 56, 100, 0.22);
+  --text: #f5f3fa; --muted: #aba8bf; --faint: #8e8ba3; --track: #2e2d3e;
+  --accent: #ff6a8e; --dl-bg: rgba(255, 56, 100, 0.16); --nav-bg: #0c0c13; --logo: #ff4d7a;
+  --btn: #ff3864; --btn-text: #12040a; --check: #ff3864;
+  --saved-tx: #cfcde0; --saved-bg: rgba(207, 205, 224, 0.06); --saved-bd: rgba(207, 205, 224, 0.22); --saved-dot: #8e8ba3; --saved-on: rgba(207, 205, 224, 0.14);
+  --applied-tx: #a9b4ff; --applied-bg: rgba(122, 140, 255, 0.1); --applied-bd: rgba(122, 140, 255, 0.5); --applied-dot: #7a8cff; --applied-on: rgba(122, 140, 255, 0.22); --applied-glow: 0 0 10px rgba(122, 140, 255, 0.4);
+  --interview-tx: #4cebee; --interview-bg: rgba(45, 226, 230, 0.08); --interview-bd: rgba(45, 226, 230, 0.6); --interview-dot: #2de2e6; --interview-on: rgba(45, 226, 230, 0.18); --interview-glow: 0 0 10px rgba(45, 226, 230, 0.45);
+  --offer-tx: #3dffa8; --offer-bg: rgba(0, 255, 156, 0.08); --offer-bd: rgba(0, 255, 156, 0.55); --offer-dot: #00ff9c; --offer-on: rgba(0, 255, 156, 0.18); --offer-glow: 0 0 10px rgba(0, 255, 156, 0.45);
+}
+
+[data-theme='neon-acid'] {
+  --glow-rgb: 198, 255, 0;
+  --bg: #060806; --surface: #0d120d; --surface-2: #151c14; --border: rgba(198, 255, 0, 0.2);
+  --text: #f1f7ec; --muted: #a9b5a3; --faint: #8c9887; --track: #263022;
+  --accent: #d2ff3d; --dl-bg: rgba(198, 255, 0, 0.14); --nav-bg: #080b08; --logo: #c6ff00;
+  --btn: #c6ff00; --btn-text: #0a0f00; --check: #c6ff00;
+  --saved-tx: #cbd3c6; --saved-bg: rgba(203, 211, 198, 0.06); --saved-bd: rgba(203, 211, 198, 0.22); --saved-dot: #8c9887; --saved-on: rgba(203, 211, 198, 0.14);
+  --applied-tx: #9bddfd; --applied-bg: rgba(56, 189, 248, 0.1); --applied-bd: rgba(56, 189, 248, 0.5); --applied-dot: #38bdf8; --applied-on: rgba(56, 189, 248, 0.22); --applied-glow: 0 0 10px rgba(56, 189, 248, 0.4);
+  --interview-tx: #ff7af5; --interview-bg: rgba(255, 61, 242, 0.08); --interview-bd: rgba(255, 61, 242, 0.6); --interview-dot: #ff3df2; --interview-on: rgba(255, 61, 242, 0.18); --interview-glow: 0 0 10px rgba(255, 61, 242, 0.45);
+  --offer-tx: #ffc24d; --offer-bg: rgba(255, 178, 26, 0.08); --offer-bd: rgba(255, 178, 26, 0.55); --offer-dot: #ffb21a; --offer-on: rgba(255, 178, 26, 0.18); --offer-glow: 0 0 10px rgba(255, 178, 26, 0.45);
+}
+
+[data-theme^='neon-'] {
+  --btn-glow: 0 0 18px rgba(var(--glow-rgb), 0.55);
+  --card-glow: 0 0 28px rgba(var(--glow-rgb), 0.07);
+  --logo-glow: drop-shadow(0 0 3px rgba(var(--glow-rgb), 0.9)) drop-shadow(0 0 10px rgba(var(--glow-rgb), 0.6));
+  --word-glow: 0 0 16px rgba(var(--glow-rgb), 0.55);
+}
