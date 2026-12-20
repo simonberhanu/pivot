@@ -1,13 +1,24 @@
 <script setup lang="ts">
-import { Check } from 'lucide-vue-next'
+import { useQueryClient } from '@tanstack/vue-query'
+import { Check, LogOut, Monitor, Moon, Sun } from 'lucide-vue-next'
 import { computed, reactive, watch } from 'vue'
 import { useMe, usePipeline, useUpdateMe } from '@/api/queries'
-import type { Theme } from '@/api/types'
 import PivotLogo from '@/components/ui/PivotLogo.vue'
 import { OPEN_STAGES, STAGE_LABEL } from '@/lib/stages'
-import { THEMES, useUi } from '@/stores/ui'
+import { useRouter } from 'vue-router'
+import { useSession } from '@/stores/session'
+import { APPEARANCES, DARK_STYLES, type DarkStyle, useUi } from '@/stores/ui'
 
 const ui = useUi()
+const session = useSession()
+const router = useRouter()
+const queryClient = useQueryClient()
+
+async function signOut() {
+  await session.signOut()
+  queryClient.clear()
+  router.replace('/sign-in')
+}
 const me = useMe()
 const update = useUpdateMe()
 const pipeline = usePipeline(null)
@@ -22,9 +33,12 @@ watch(
   { immediate: true },
 )
 
-function pickTheme(t: Theme) {
-  ui.theme = t
-  update.mutate({ theme: t })
+const APPEARANCE_ICON = { system: Monitor, dark: Moon, light: Sun }
+
+function pickStyle(s: DarkStyle) {
+  ui.style = s
+  if (ui.appearance === 'light') ui.appearance = 'dark' // picking a dark style means you want to see it
+  update.mutate({ theme: s })
 }
 
 async function save() {
@@ -51,22 +65,38 @@ async function save() {
         </div>
       </section>
 
-      <section class="card" aria-labelledby="theme-title">
-        <h2 id="theme-title" class="card-title">Theme</h2>
+      <section class="card" aria-labelledby="appearance-title">
+        <h2 id="appearance-title" class="card-title">Appearance</h2>
+        <div class="segmented" role="group" aria-label="Appearance">
+          <button
+            v-for="a in APPEARANCES"
+            :key="a.id"
+            type="button"
+            :aria-pressed="ui.appearance === a.id"
+            @click="ui.appearance = a.id"
+          >
+            <component :is="APPEARANCE_ICON[a.id]" :size="16" aria-hidden="true" />{{ a.label }}
+          </button>
+        </div>
+        <p class="hint muted">
+          {{ ui.appearance === 'system' ? `Following your device: ${ui.isDark ? 'dark' : 'light'} right now.` : `Always ${ui.appearance}.` }}
+        </p>
+
+        <h3 class="sub-title">Dark style</h3>
         <div class="themes">
           <button
-            v-for="t in THEMES"
+            v-for="t in DARK_STYLES"
             :key="t.id"
             type="button"
             class="theme"
-            :aria-pressed="ui.theme === t.id"
-            @click="pickTheme(t.id)"
+            :aria-pressed="ui.style === t.id"
+            @click="pickStyle(t.id)"
           >
             <span class="preview" :data-theme="t.id">
               <PivotLogo :size="22" :wordmark="false" />
               <span class="sw"><span v-for="c in t.swatches" :key="c" :style="{ background: c }" /></span>
             </span>
-            <span class="name">{{ t.name }}<Check v-if="ui.theme === t.id" :size="14" aria-hidden="true" /></span>
+            <span class="name">{{ t.name }}<Check v-if="ui.style === t.id" :size="14" aria-hidden="true" /></span>
             <span class="note">{{ t.note }}</span>
           </button>
         </div>
@@ -90,6 +120,14 @@ async function save() {
         </div>
         <button type="submit" class="btn btn-primary" :disabled="update.isPending.value">Save</button>
       </form>
+
+      <section v-if="session.config?.mode === 'neon'" class="card account" aria-labelledby="account-title">
+        <div>
+          <h2 id="account-title" class="card-title">Account</h2>
+          <p class="muted email">{{ session.user?.email }}</p>
+        </div>
+        <button type="button" class="btn" @click="signOut"><LogOut :size="16" aria-hidden="true" />Sign out</button>
+      </section>
 
       <p class="foot meta faint">PIVOT 0.1 · MVP</p>
     </main>
@@ -117,6 +155,44 @@ async function save() {
 .l {
   font-size: 12px;
   color: var(--muted);
+}
+.segmented {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.segmented button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.segmented button[aria-pressed='true'] {
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.hint {
+  margin-top: 8px;
+  font-size: 13px;
+}
+.sub-title {
+  margin-top: 18px;
+  font-size: 14px;
+  font-weight: 600;
 }
 .themes {
   margin-top: 10px;
@@ -176,6 +252,17 @@ async function save() {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+.account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.email {
+  font-size: 14px;
+  margin-top: 2px;
+  word-break: break-all;
 }
 .foot {
   text-align: center;

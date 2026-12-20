@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Plus, Search, SlidersHorizontal } from 'lucide-vue-next'
+import { Moon, Plus, Search, SlidersHorizontal, Sun } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useApplications, usePipeline } from '@/api/queries'
@@ -40,6 +40,14 @@ const isEmpty = computed(() => {
     <header class="screen-header">
       <h1><PivotLogo /></h1>
       <div class="tools">
+        <button
+          type="button"
+          class="icon-btn"
+          :aria-label="ui.isDark ? 'Switch to light mode' : 'Switch to dark mode'"
+          @click="ui.toggleDark()"
+        >
+          <component :is="ui.isDark ? Sun : Moon" :size="21" :stroke-width="1.8" />
+        </button>
         <button type="button" class="icon-btn" aria-label="Search" @click="sheet = 'search'"><Search :size="22" :stroke-width="1.8" /></button>
         <button
           type="button"

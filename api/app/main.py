@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import get_settings
 from .db import dispose_engine
-from .routers import applications, finder, items, misc, tasks
+from .routers import applications, auth, finder, items, misc, tasks
 
 
 @asynccontextmanager
@@ -29,7 +29,7 @@ def create_app() -> FastAPI:
     async def health() -> dict:
         return {"ok": True}
 
-    for module in (misc, applications, items, tasks, finder):
+    for module in (auth, misc, applications, items, tasks, finder):
         app.include_router(module.router, prefix="/api")
     return app
 

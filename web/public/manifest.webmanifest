@@ -2,9 +2,10 @@
   "name": "Pivot",
   "short_name": "Pivot",
   "description": "Track applications, find roles and plan your job search.",
-  "start_url": "/pipeline",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#05070D",
   "theme_color": "#05070D",
-  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }

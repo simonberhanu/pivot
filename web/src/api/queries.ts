@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/vue-query'
 import { computed, type MaybeRefOrGetter, toValue } from 'vue'
+import { useSession } from '@/stores/session'
 import { useUi } from '@/stores/ui'
 import { api, qs } from './client'
 import type {
@@ -64,7 +65,13 @@ function useToastOnError() {
 // ---------- queries ----------
 
 export function useMe() {
-  return useQuery({ queryKey: keys.me, queryFn: () => api<Profile>('/me'), staleTime: 60_000 })
+  const session = useSession()
+  return useQuery({
+    queryKey: keys.me,
+    queryFn: () => api<Profile>('/me'),
+    staleTime: 60_000,
+    enabled: computed(() => session.config !== null && !session.needsSignIn),
+  })
 }
 
 export function usePipeline(workMode: MaybeRefOrGetter<WorkMode | null>) {

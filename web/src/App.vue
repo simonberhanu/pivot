@@ -1,27 +1,29 @@
 <script setup lang="ts">
-import { watch } from 'vue'
+import { computed, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useMe } from '@/api/queries'
 import BottomNav from '@/components/layout/BottomNav.vue'
 import { useUi } from '@/stores/ui'
 
 const ui = useUi()
+const route = useRoute()
+const chrome = computed(() => !route.meta.public)
 const me = useMe()
-// The profile's saved theme wins once it loads (so it follows you across devices).
+// The dark style saved on the profile follows you across devices; light/dark itself is per device.
 const stop = watch(
   () => me.data.value?.theme,
   (t) => {
-    if (t) {
-      ui.theme = t
-      stop()
-    }
+    if (!t) return
+    if (t !== 'light') ui.style = t
+    stop()
   },
 )
 </script>
 
 <template>
-  <div class="app">
+  <div class="app" :class="{ bare: !chrome }">
     <RouterView />
-    <BottomNav />
+    <BottomNav v-if="chrome" />
     <div class="toast-wrap" aria-live="polite">
       <div v-if="ui.message" class="toast" role="status">{{ ui.message }}</div>
     </div>
@@ -29,6 +31,9 @@ const stop = watch(
 </template>
 
 <style scoped>
+.bare {
+  padding-bottom: 0;
+}
 .toast-wrap {
   position: fixed;
   left: 50%;

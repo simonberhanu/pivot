@@ -16,7 +16,7 @@ web/  Vue 3 + Vite + TypeScript PWA     Pinia (UI state) · TanStack Query (serv
  ▼  JSON over HTTPS (/api)
 api/  FastAPI (async) + SQLAlchemy 2 + asyncpg · Pydantic v2 · Alembic
  ▼
-Neon Postgres   project "pivot": branch main (schema) · branch dev (schema + demo data)
+Neon Postgres + Neon Auth   project "pivot": branch main (schema) · branch dev (schema + demo data)
 ```
 
 Key decisions:
@@ -27,7 +27,11 @@ Key decisions:
 - **Stage changes go through one service** (`api/app/services/stages.py`): it records `stage_events` (the stepper's dates), adds a follow-up task when a role moves to Applied (after the profile's follow-up days), drops it when the role moves on, creates the offer row on Offer, and adds a Deadline task for the offer's respond-by date. Scheduling an interview moves a Saved/Applied role to Interview.
 - **Times are shown and entered in the profile's time zone**, not the device's.
 - **Finder** imports a pasted link by reading the page's schema.org `JobPosting` JSON-LD (falls back to OpenGraph), with an SSRF guard (http/https only, public addresses only, capped size and redirects). Followed companies' open roles come from the public Greenhouse, Lever and Ashby job-board APIs on **Refresh**.
-- **Auth is pluggable.** With `AUTH_JWKS_URL` unset the API runs single-user as `DEMO_USER_ID`. Set it to your provider's JWKS endpoint (for example Neon Auth) and every request needs `Authorization: Bearer <jwt>`; the token's `sub` is the user id. The web client has `setTokenProvider()` for this. Every query is scoped by `user_id`.
+- **Sign-in uses Neon Auth**, through the API: the app posts email and password to `/api/auth/sign-in` or `/api/auth/sign-up`, the API calls Neon Auth server-side and returns the session token, and the app sends it as `Authorization: Bearer`. Doing it server-side keeps sign-in working on iPhone, where Safari blocks Neon Auth's third-party cookie (same approach as hoops). Every query is scoped by `user_id`. Auth mode follows the API's settings:
+  - `NEON_AUTH_BASE_URL` set → Neon Auth (production).
+  - `AUTH_JWKS_URL` set → any JWT issuer; the token's `sub` is the user id.
+  - neither → single-user mode as `DEMO_USER_ID` (local development, no sign-in screen).
+  - `SIGNUP_OPEN=false` closes sign-up once your account exists.
 
 ## Run it locally
 
@@ -60,6 +64,24 @@ In the Neon console open project **pivot** → **Connect**, pick the branch (`de
 - the **direct** connection string in `MIGRATION_DATABASE_URL` (used by Alembic)
 
 libpq-style `?sslmode=require&channel_binding=require` URLs work as-is; `app/config.py` translates them for asyncpg and disables asyncpg's statement cache behind the pooler. Both branches are already at schema version `0001`.
+
+## Deploy
+
+Neon is ready: project **pivot** has the schema on `main` (production) and `dev` (demo data), and Neon Auth is enabled on both with `https://simonberhanu.github.io` as a trusted origin.
+
+**API** (FastAPI, any container host; Neon Functions only run Node.js, so not there). With Render:
+
+1. Render → **New → Blueprint** → pick `simonberhanu/pivot`. It reads `render.yaml`.
+2. Paste the Neon `main` branch connection strings into `DATABASE_URL` (pooled) and `MIGRATION_DATABASE_URL` (direct). `NEON_AUTH_BASE_URL` and `CORS_ORIGINS` are filled in.
+3. Deploy. Check `https://<your-service>.onrender.com/api/health` answers `{"ok":true}`.
+
+`api/Dockerfile` works the same on Fly.io, Railway or Cloud Run.
+
+**Web** (GitHub Pages, `.github/workflows/deploy-web.yml`):
+
+1. GitHub → repo **Settings → Pages → Source: GitHub Actions**.
+2. **Settings → Secrets and variables → Actions → Variables**: add `PIVOT_API_URL` = your API URL ending in `/api`.
+3. Re-run the **Deploy web to GitHub Pages** workflow (or push to `web/`). The app is served at https://simonberhanu.github.io/pivot/.
 
 ## Tests
 
@@ -95,4 +117,4 @@ web/
 
 ## Not in the MVP yet
 
-Email/push reminders (needs a scheduler), calendar sync, drag-to-reorder within a stage, offer comparison, résumé tailoring, analytics, and a hosted deployment.
+Email/push reminders (needs a scheduler), calendar sync, drag-to-reorder within a stage, offer comparison, résumé tailoring, analytics, password reset and Google sign-in.

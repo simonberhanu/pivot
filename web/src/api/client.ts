@@ -9,6 +9,13 @@ export function setTokenProvider(fn: typeof tokenProvider) {
   tokenProvider = fn
 }
 
+let onUnauthorized: (() => void) | null = null
+
+/** Called when the API answers 401 to a request that carried a token (the session ended). */
+export function setUnauthorizedHandler(fn: typeof onUnauthorized) {
+  onUnauthorized = fn
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -44,6 +51,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
   }
   if (res.status === 204) return undefined as T
   const body = await res.json().catch(() => null)
+  if (res.status === 401 && token && !path.startsWith('/auth/sign-')) onUnauthorized?.()
   if (!res.ok) throw new ApiError(res.status, describe(body, res.status))
   return body as T
 }
