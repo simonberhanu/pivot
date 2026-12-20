@@ -205,6 +205,26 @@ const synced = computed(() => {
 .spin {
   animation: spin 1s linear infinite;
 }
+@media (min-width: 1024px) {
+  .search,
+  .import {
+    margin-left: 32px;
+    margin-right: 32px;
+    max-width: 760px;
+  }
+  .chips {
+    padding: 0 32px;
+  }
+  .section-head {
+    margin: 24px 24px 12px 32px;
+  }
+  .leads {
+    padding: 0 32px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    gap: 14px;
+  }
+}
 @keyframes spin {
   to {
     transform: rotate(360deg);

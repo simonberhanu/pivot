@@ -44,6 +44,12 @@ const stop = watch(
   z-index: 30;
   pointer-events: none;
 }
+@media (min-width: 1024px) {
+  .toast-wrap {
+    left: calc(var(--sidebar-w) + (100vw - var(--sidebar-w)) / 2);
+    bottom: 24px;
+  }
+}
 .toast {
   padding: 12px 16px;
   border-radius: 12px;

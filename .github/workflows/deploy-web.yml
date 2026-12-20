@@ -17,17 +17,15 @@ concurrency:
 
 jobs:
   build:
-    # Skipped until the API is deployed and PIVOT_API_URL is set.
-    if: vars.PIVOT_API_URL != ''
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: web
     env:
       VITE_BASE: /pivot/
-      # Where the API runs. Set the repository variable PIVOT_API_URL (Settings > Secrets and
-      # variables > Actions > Variables), e.g. https://pivot-api.onrender.com/api
-      VITE_API_URL: ${{ vars.PIVOT_API_URL }}
+      # The API: Neon Function "api" on the Neon project's main branch. A repository variable
+      # PIVOT_API_URL (Settings > Secrets and variables > Actions > Variables) overrides it.
+      VITE_API_URL: ${{ vars.PIVOT_API_URL || 'https://br-still-resonance-bm6nd7lc-api.compute.c-18.us-east-1.aws.neon.tech/api' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

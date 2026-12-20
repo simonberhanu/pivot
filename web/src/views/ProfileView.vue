@@ -57,7 +57,7 @@ async function save() {
       <h1 class="screen-title">Profile</h1>
     </header>
 
-    <main class="stack">
+    <main class="stack profile">
       <section class="card stats" aria-label="Your pipeline">
         <div v-for="s in OPEN_STAGES" :key="s" class="stat" :class="`stage-${s}`">
           <span class="v mono">{{ pipeline.data.value?.counts[s] ?? '–' }}</span>
@@ -135,6 +135,19 @@ async function save() {
 </template>
 
 <style scoped>
+@media (min-width: 1024px) {
+  .profile {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    max-width: 1100px;
+    gap: 16px;
+  }
+  .profile > :first-child,
+  .profile > .foot {
+    grid-column: 1 / -1;
+  }
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

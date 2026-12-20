@@ -9,6 +9,7 @@ import StagePills from '@/components/pipeline/StagePills.vue'
 import UpcomingCard from '@/components/pipeline/UpcomingCard.vue'
 import BottomSheet from '@/components/ui/BottomSheet.vue'
 import PivotLogo from '@/components/ui/PivotLogo.vue'
+import { useIsDesktop } from '@/lib/useMedia'
 import { WORK_MODE_LABEL } from '@/lib/stages'
 import { useUi } from '@/stores/ui'
 import SearchSheet from './SearchSheet.vue'
@@ -19,15 +20,18 @@ const q = usePipeline(() => ui.workMode)
 const closed = useApplications('closed', () => ui.stageFilter === 'closed')
 const sheet = ref<null | 'search' | 'filter'>(null)
 
+const isDesktop = useIsDesktop()
 const ORDER: OpenStage[] = ['interview', 'offer', 'applied', 'saved']
-/** Unfiltered, each group shows its first two roles, like the home screen in the mockups. */
+/** Desktop shows the stages as columns, left to right in pipeline order. */
+const BOARD: OpenStage[] = ['saved', 'applied', 'interview', 'offer']
+/** Phones: unfiltered, each group shows its first two roles, like the mockups. Desktop: every role. */
 const groups = computed(() => {
   const data = q.data.value
   if (!data || ui.stageFilter === 'closed') return []
-  const stages = ui.stageFilter ? [ui.stageFilter as OpenStage] : ORDER
+  const stages = ui.stageFilter ? [ui.stageFilter as OpenStage] : isDesktop.value ? BOARD : ORDER
   return stages
-    .map((s) => ({ stage: s, apps: data.groups[s], total: data.counts[s], limit: ui.stageFilter ? undefined : 2 }))
-    .filter((g) => g.apps.length > 0 || ui.stageFilter)
+    .map((s) => ({ stage: s, apps: data.groups[s], total: data.counts[s], limit: ui.stageFilter || isDesktop.value ? undefined : 2 }))
+    .filter((g) => g.apps.length > 0 || ui.stageFilter || isDesktop.value)
 })
 const isEmpty = computed(() => {
   const c = q.data.value?.counts
@@ -38,11 +42,11 @@ const isEmpty = computed(() => {
 <template>
   <div>
     <header class="screen-header">
-      <h1><PivotLogo /></h1>
+      <h1><PivotLogo class="mobile-only" /><span class="screen-title desktop-only">Pipeline</span></h1>
       <div class="tools">
         <button
           type="button"
-          class="icon-btn"
+          class="icon-btn mobile-only"
           :aria-label="ui.isDark ? 'Switch to light mode' : 'Switch to dark mode'"
           @click="ui.toggleDark()"
         >
@@ -86,6 +90,8 @@ const isEmpty = computed(() => {
           </div>
         </div>
 
+        <div class="layout">
+        <div class="board" :class="{ single: !!ui.stageFilter }">
         <StageGroup
           v-for="g in groups"
           :key="g.stage"
@@ -108,7 +114,9 @@ const isEmpty = computed(() => {
           base="/pipeline"
         />
 
-        <UpcomingCard :tasks="q.data.value.upcoming" :today="q.data.value.today" />
+        </div>
+        <aside class="rail"><UpcomingCard :tasks="q.data.value.upcoming" :today="q.data.value.today" /></aside>
+        </div>
       </template>
     </main>
 
@@ -142,6 +150,33 @@ const isEmpty = computed(() => {
 </template>
 
 <style scoped>
+.layout,
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+@media (min-width: 1024px) {
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+    gap: 20px;
+  }
+  .board {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    align-items: start;
+    gap: 16px;
+  }
+  .board.single {
+    grid-template-columns: minmax(0, 720px);
+  }
+  .rail {
+    position: sticky;
+    top: 20px;
+  }
+}
 .tools {
   display: flex;
   align-items: center;

@@ -45,6 +45,7 @@ function onBackdrop(e: MouseEvent) {
 </template>
 
 <style scoped>
+/* Phones: a sheet from the bottom. Desktop: tall sheets become a right-hand panel, short ones a centred dialog. */
 .sheet {
   padding: 0;
   border: 0;
@@ -78,6 +79,43 @@ function onBackdrop(e: MouseEvent) {
   from {
     transform: translateY(24px);
     opacity: 0.6;
+  }
+}
+@keyframes slide {
+  from {
+    transform: translateX(32px);
+    opacity: 0.6;
+  }
+}
+@media (min-width: 1024px) {
+  .sheet {
+    margin: auto;
+    max-width: 520px;
+    max-height: 86dvh;
+  }
+  .panel {
+    max-height: 86dvh;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+  }
+  .sheet.tall {
+    margin: 0 0 0 auto;
+    max-width: 560px;
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+  .sheet.tall .panel {
+    max-height: 100dvh;
+    border-radius: 0;
+    border-width: 0 0 0 1px;
+    animation-name: slide;
+  }
+  .grabber {
+    visibility: hidden;
+    height: 12px;
+  }
+  .footer {
+    padding-bottom: 16px;
   }
 }
 .grabber {

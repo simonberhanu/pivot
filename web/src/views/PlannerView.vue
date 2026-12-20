@@ -109,7 +109,7 @@ const done = useDoneTasks(showDone)
       </button>
     </div>
 
-    <main class="stack">
+    <main class="stack days">
       <p v-if="q.isPending.value" class="empty">Loading your week…</p>
       <p v-else-if="q.isError.value" class="empty">{{ q.error.value?.message }}</p>
       <template v-else-if="q.data.value">
@@ -264,6 +264,18 @@ const done = useDoneTasks(showDone)
 }
 .kinds {
   margin-top: 10px;
+}
+@media (min-width: 1024px) {
+  .week {
+    margin: 18px 32px 0;
+    max-width: 760px;
+  }
+  .days {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    align-items: start;
+    gap: 16px;
+  }
 }
 .day-head {
   display: flex;

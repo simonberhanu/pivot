@@ -14,6 +14,7 @@ const shown = () => (props.limit ? props.apps.slice(0, props.limit) : props.apps
       {{ GROUP_LABEL[stage] }}<span class="count">{{ total }}</span>
     </h2>
     <ApplicationItem v-for="a in shown()" :key="a.id" :app="a" :to="`${base}/role/${a.id}`" />
+    <p v-if="!apps.length" class="none">Nothing here yet.</p>
     <button v-if="total > shown().length" type="button" class="more" @click="emit('showAll')">
       Show {{ total - shown().length }} more
     </button>
@@ -23,6 +24,11 @@ const shown = () => (props.limit ? props.apps.slice(0, props.limit) : props.apps
 <style scoped>
 .group {
   padding-bottom: 2px;
+}
+.none {
+  font-size: 14px;
+  color: var(--faint);
+  padding: 12px 0 14px;
 }
 .more {
   width: 100%;

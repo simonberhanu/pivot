@@ -367,3 +367,40 @@ textarea.input {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- desktop (≥1024px): sidebar navigation, wider content ---------- */
+
+:root {
+  --sidebar-w: 248px;
+}
+
+.desktop-only {
+  display: none !important;
+}
+
+@media (min-width: 1024px) {
+  .mobile-only {
+    display: none !important;
+  }
+  .desktop-only {
+    display: revert !important;
+  }
+  .app {
+    max-width: none;
+    margin: 0;
+    padding: 0 0 40px var(--sidebar-w);
+  }
+  .screen-header {
+    padding: 28px 24px 0 32px;
+    min-height: 72px;
+  }
+  .screen-title {
+    font-size: 30px;
+  }
+  .stack {
+    padding: 20px 32px;
+  }
+  .chip-row {
+    padding: 0 32px;
+  }
+}

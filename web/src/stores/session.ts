@@ -45,6 +45,9 @@ export const useSession = defineStore('session', () => {
 
   async function signUp(email: string, password: string, name: string) {
     store(await api<SessionOut>('/auth/sign-up', { method: 'POST', json: { email, password, name: name || null } }))
+    // New accounts start in UTC; use this device's zone so "today" and interview times are right.
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
+    if (timezone) await api('/me', { method: 'PATCH', json: { timezone } }).catch(() => undefined)
   }
 
   async function signOut() {
