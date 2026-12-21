@@ -66,7 +66,7 @@ With `NEON_AUTH_BASE_URL` empty there is no sign-in screen and you are the demo 
 cd api && npm run build     # dist/function.zip (about 25 KB)
 ```
 
-Upload it with `neon functions deploy api --src dist/index.mjs --no-bundle` (Neon CLI) or the Neon API, on branch `main` for production or `dev` for testing. Config set on the function: `CORS_ORIGINS=https://simonberhanu.github.io,http://localhost:5173`, `SIGNUP_OPEN=true`. Schema changes: add `api/migrations/000N_*.sql` and run `npm run db:migrate` with the branch's direct connection string in `MIGRATION_DATABASE_URL`.
+Upload it with `neon functions deploy api --src dist/index.mjs --no-bundle` (Neon CLI) or the Neon API, on branch `main` for production or `dev` for testing. Config set on the function: `CORS_ORIGINS=https://simonberhanu.github.io,http://localhost:5173`, and `SIGNUP_OPEN` (`false` on `main` now that the owner account exists, `true` on `dev`). Schema changes: add `api/migrations/000N_*.sql` and run `npm run db:migrate` with the branch's direct connection string in `MIGRATION_DATABASE_URL`.
 
 **Web** → GitHub Pages via `.github/workflows/deploy-web.yml` on every push to `web/`. One-time setup: repo **Settings → Pages → Source: GitHub Actions**. The workflow builds with the `main` API URL; set a repository variable `PIVOT_API_URL` to point it elsewhere.
 

@@ -9,6 +9,7 @@ import StagePills from '@/components/pipeline/StagePills.vue'
 import UpcomingCard from '@/components/pipeline/UpcomingCard.vue'
 import BottomSheet from '@/components/ui/BottomSheet.vue'
 import PivotLogo from '@/components/ui/PivotLogo.vue'
+import RefreshButton from '@/components/ui/RefreshButton.vue'
 import { useIsDesktop } from '@/lib/useMedia'
 import { WORK_MODE_LABEL } from '@/lib/stages'
 import { useUi } from '@/stores/ui'
@@ -52,6 +53,7 @@ const isEmpty = computed(() => {
         >
           <component :is="ui.isDark ? Sun : Moon" :size="21" :stroke-width="1.8" />
         </button>
+        <RefreshButton />
         <button type="button" class="icon-btn" aria-label="Search" @click="sheet = 'search'"><Search :size="22" :stroke-width="1.8" /></button>
         <button
           type="button"

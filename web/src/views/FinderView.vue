@@ -106,7 +106,7 @@ const synced = computed(() => {
         <h2 class="card-title">From companies you follow</h2>
         <div class="meta faint small">{{ leads.data.value?.followed_companies ?? 0 }} COMPANIES · {{ synced }}</div>
       </div>
-      <button type="button" class="icon-btn" aria-label="Refresh job boards" :disabled="f.refresh.isPending.value" @click="refresh">
+      <button type="button" class="icon-btn" aria-label="Check job boards for new roles" title="Check job boards for new roles" :disabled="f.refresh.isPending.value" @click="refresh">
         <RefreshCw :size="18" :class="{ spin: f.refresh.isPending.value }" />
       </button>
     </div>

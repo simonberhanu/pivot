@@ -4,6 +4,7 @@ import { computed, reactive, ref } from 'vue'
 import { useApplications, useCreateTask, useDoneTasks, usePlanner, useToggleTask } from '@/api/queries'
 import type { PlannerItem, TaskKind } from '@/api/types'
 import BottomSheet from '@/components/ui/BottomSheet.vue'
+import RefreshButton from '@/components/ui/RefreshButton.vue'
 import { addDays, hhmm, monoDate, monoShortDate } from '@/lib/format'
 import { TASK_KIND } from '@/lib/stages'
 
@@ -81,9 +82,12 @@ const done = useDoneTasks(showDone)
   <div>
     <header class="screen-header">
       <h1 class="screen-title">Planner</h1>
-      <button type="button" class="icon-btn" aria-label="Add task" @click="adding = true">
-        <span class="add-btn-inner"><Plus :size="18" :stroke-width="2.2" /></span>
-      </button>
+      <div class="tools">
+        <RefreshButton />
+        <button type="button" class="icon-btn" aria-label="Add task" @click="adding = true">
+          <span class="add-btn-inner"><Plus :size="18" :stroke-width="2.2" /></span>
+        </button>
+      </div>
     </header>
 
     <div class="week" role="group" aria-label="This week">
@@ -205,6 +209,10 @@ const done = useDoneTasks(showDone)
 </template>
 
 <style scoped>
+.tools {
+  display: flex;
+  align-items: center;
+}
 .week {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
