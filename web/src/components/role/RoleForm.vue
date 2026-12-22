@@ -23,6 +23,12 @@ const form = reactive({
 
 const num = (v: string) => (v.trim() ? Math.round(Number(v.replace(/[^0-9.]/g, ''))) : null)
 
+/** Fill in the fields we have a value for; leave the rest as they are. */
+function fill(d: Partial<JobDraft>) {
+  for (const [k, v] of Object.entries(d)) if (v != null && k in form) Object.assign(form, { [k]: String(v) })
+}
+defineExpose({ fill })
+
 function submit() {
   emit('submit', {
     title: form.title.trim(),

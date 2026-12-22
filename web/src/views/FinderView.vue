@@ -12,6 +12,7 @@ import BottomSheet from '@/components/ui/BottomSheet.vue'
 import { refDebounced } from '@/lib/debounce'
 import { zoned } from '@/lib/format'
 import { firstLink, linkedInSearchUrl } from '@/lib/linkedin'
+import { parseJobText } from '@/lib/jobText'
 import { useTimeZone, useToday } from '@/lib/useProfileTime'
 import { useUi } from '@/stores/ui'
 
@@ -65,10 +66,27 @@ async function importLink() {
     if (res.application) {
       url.value = ''
       router.push(`/finder/role/${res.application.id}`)
-    } else if (res.needs_details) unfinished.value = res
+    } else if (res.needs_details) {
+      pasted.value = pasteNote.value = ''
+      unfinished.value = res
+    }
   } catch (e) {
     importError.value = e instanceof ApiError ? e.message : 'Import failed'
   }
+}
+
+// LinkedIn blocks servers, but the person can copy the page they have open.
+const roleForm = ref<InstanceType<typeof RoleForm> | null>(null)
+const pasted = ref('')
+const pasteNote = ref('')
+const FIELD_LABEL = { title: 'role', company_name: 'company', location: 'location', work_mode: 'work mode', employment_type: 'type', pay_min: 'pay', description_md: 'description' }
+function readPasted() {
+  if (!pasted.value.trim()) return
+  const found = parseJobText(pasted.value)
+  roleForm.value?.fill(found)
+  const names = Object.entries(FIELD_LABEL).filter(([k]) => found[k as keyof typeof found] != null).map(([, label]) => label)
+  pasteNote.value = names.length ? `Filled in ${names.join(', ')}. Check them below.` : "Couldn't find any job details in that text."
+  if (names.length) pasted.value = ''
 }
 
 async function finish(body: ApplicationCreate) {
@@ -171,7 +189,16 @@ const synced = computed(() => {
 
     <BottomSheet v-if="unfinished" label="Finish this role" tall @close="unfinished = null">
       <p class="note muted" role="status">{{ unfinished.needs_details }}</p>
-      <RoleForm :draft="unfinished.draft" :busy="create.isPending.value" submit-label="Add to Saved" @submit="finish" />
+      <section class="paste" aria-labelledby="paste-title">
+        <h3 id="paste-title" class="card-title">Fill it in from the job page</h3>
+        <p class="muted hint">
+          <a :href="unfinished.draft.job_url" target="_blank" rel="noopener noreferrer">Open the job</a>, copy all the text on the page, and paste it here.
+        </p>
+        <textarea v-model="pasted" class="input" rows="3" aria-label="Copied job page text" placeholder="Paste the copied text" @input="pasteNote = ''" />
+        <button type="button" class="btn" :disabled="!pasted.trim()" @click="readPasted">Fill in details</button>
+        <p class="hint" role="status">{{ pasteNote }}</p>
+      </section>
+      <RoleForm ref="roleForm" :draft="unfinished.draft" :busy="create.isPending.value" submit-label="Add to Saved" @submit="finish" />
     </BottomSheet>
     <ManageCompaniesSheet v-if="manage" @close="manage = false" />
     <RouterView />
@@ -230,6 +257,18 @@ const synced = computed(() => {
   overflow: hidden;
   white-space: normal;
   text-align: center;
+}
+.paste {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.paste a {
+  color: var(--accent);
 }
 .note {
   font-size: 14px;
