@@ -1,17 +1,22 @@
 <script setup lang="ts">
-import { Building2, Link2, RefreshCw, Search } from 'lucide-vue-next'
+import { Building2, ExternalLink, Link2, RefreshCw, Search } from 'lucide-vue-next'
 import { computed, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { useFinderMutations, useLeads, type LeadFilters } from '@/api/queries'
+import { useRoute, useRouter } from 'vue-router'
+import { useCreateApplication, useFinderMutations, useLeads, type LeadFilters } from '@/api/queries'
 import { ApiError } from '@/api/client'
+import type { ApplicationCreate, ImportResult } from '@/api/types'
 import ManageCompaniesSheet from '@/components/finder/ManageCompaniesSheet.vue'
 import LeadCard from '@/components/finder/LeadCard.vue'
+import RoleForm from '@/components/role/RoleForm.vue'
+import BottomSheet from '@/components/ui/BottomSheet.vue'
 import { refDebounced } from '@/lib/debounce'
 import { zoned } from '@/lib/format'
+import { firstLink, linkedInSearchUrl } from '@/lib/linkedin'
 import { useTimeZone, useToday } from '@/lib/useProfileTime'
 import { useUi } from '@/stores/ui'
 
 const router = useRouter()
+const route = useRoute()
 const ui = useUi()
 const tz = useTimeZone()
 const today = useToday()
@@ -27,6 +32,7 @@ const filters = computed<LeadFilters>(() => ({
   postedWithinDays: chips.week ? 7 : null,
 }))
 const leads = useLeads(filters)
+const linkedInUrl = computed(() => linkedInSearchUrl({ ...filters.value, q: search.value }))
 
 function toggleMode(mode: 'remote' | 'hybrid' | 'onsite') {
   const next = !chips[mode]
@@ -36,14 +42,43 @@ function toggleMode(mode: 'remote' | 'hybrid' | 'onsite') {
 
 const url = ref('')
 const importError = ref<string | null>(null)
+/** A link we could only partly read: the person finishes it in a form. */
+const unfinished = ref<ImportResult | null>(null)
+const create = useCreateApplication()
+
+// A job shared from another app (Android): put its link in the box, ready to import.
+if (typeof route.query.share === 'string') {
+  url.value = firstLink(route.query.share) ?? ''
+  if (!url.value) importError.value = "There was no link in what you shared"
+  router.replace({ query: {} })
+}
+
 async function importLink() {
   importError.value = null
+  const link = firstLink(url.value)
+  if (!link) {
+    importError.value = 'Paste a full link starting with https://'
+    return
+  }
   try {
-    const res = await f.importLink.mutateAsync(url.value.trim())
-    url.value = ''
-    if (res.application) router.push(`/finder/role/${res.application.id}`)
+    const res = await f.importLink.mutateAsync(link)
+    if (res.application) {
+      url.value = ''
+      router.push(`/finder/role/${res.application.id}`)
+    } else if (res.needs_details) unfinished.value = res
   } catch (e) {
     importError.value = e instanceof ApiError ? e.message : 'Import failed'
+  }
+}
+
+async function finish(body: ApplicationCreate) {
+  try {
+    const app = await create.mutateAsync({ ...body, source: 'linkedin' })
+    unfinished.value = null
+    url.value = ''
+    router.push(`/finder/role/${app.id}`)
+  } catch {
+    /* toast shown */
   }
 }
 
@@ -83,14 +118,14 @@ const synced = computed(() => {
       <form class="row" @submit.prevent="importLink">
         <label class="grow">
           <span class="visually-hidden">Job posting URL</span>
-          <input v-model="url" type="url" required class="input mono url" placeholder="Paste a job posting URL" />
+          <input v-model="url" type="text" inputmode="url" autocapitalize="off" autocomplete="off" required class="input mono url" placeholder="LinkedIn or any job link" />
         </label>
         <button type="submit" class="btn btn-primary" :disabled="f.importLink.isPending.value">
           {{ f.importLink.isPending.value ? 'Reading…' : 'Import' }}
         </button>
       </form>
       <p v-if="importError" class="error-text" role="alert">{{ importError }}</p>
-      <p v-else class="hint muted">Pulls the title, company, pay and description into Saved.</p>
+      <p v-else class="hint muted">Pulls the title, company, pay and description into Saved. In LinkedIn, use Share → Copy link.</p>
     </section>
 
     <div class="chip-row chips" role="group" aria-label="Filters">
@@ -100,6 +135,10 @@ const synced = computed(() => {
       <button type="button" class="chip" :aria-pressed="chips.pay" @click="chips.pay = !chips.pay"><span>$150K+</span></button>
       <button type="button" class="chip" :aria-pressed="chips.week" @click="chips.week = !chips.week"><span>Last 7 days</span></button>
     </div>
+
+    <a :href="linkedInUrl" target="_blank" rel="noopener noreferrer" class="btn linkedin">
+      {{ search.trim() ? `Search “${search.trim()}” on LinkedIn` : 'Search jobs on LinkedIn' }}<ExternalLink :size="16" aria-hidden="true" />
+    </a>
 
     <div class="section-head">
       <div>
@@ -130,6 +169,10 @@ const synced = computed(() => {
       />
     </ul>
 
+    <BottomSheet v-if="unfinished" label="Finish this role" tall @close="unfinished = null">
+      <p class="note muted" role="status">{{ unfinished.needs_details }}</p>
+      <RoleForm :draft="unfinished.draft" :busy="create.isPending.value" submit-label="Add to Saved" @submit="finish" />
+    </BottomSheet>
     <ManageCompaniesSheet v-if="manage" @close="manage = false" />
     <RouterView />
   </div>
@@ -181,6 +224,18 @@ const synced = computed(() => {
 .chips {
   margin-top: 12px;
 }
+.linkedin {
+  display: flex;
+  margin: 12px 20px 0;
+  overflow: hidden;
+  white-space: normal;
+  text-align: center;
+}
+.note {
+  font-size: 14px;
+  line-height: 1.5;
+  margin-bottom: 14px;
+}
 .section-head {
   display: flex;
   align-items: flex-end;
@@ -206,6 +261,10 @@ const synced = computed(() => {
   animation: spin 1s linear infinite;
 }
 @media (min-width: 1024px) {
+  .linkedin {
+    display: inline-flex;
+    margin: 14px 32px 0;
+  }
   .search,
   .import {
     margin-left: 32px;

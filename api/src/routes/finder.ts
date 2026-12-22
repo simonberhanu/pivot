@@ -5,6 +5,7 @@ import { ApiError, notFound } from '../errors'
 import { fetchBoard } from '../services/ats'
 import { card, companyByName } from '../services/common'
 import { FetchError, importFromUrl } from '../services/importer'
+import { importLinkedIn, isLinkedIn } from '../services/linkedin'
 import { LEAD_COLUMNS } from '../services/sql'
 import { recordInitialStage } from '../services/stages'
 import { CompanyCreate, CompanyUpdate, ImportRequest, WORK_MODES, body, intParam, isUuid, oneOf } from '../validate'
@@ -32,26 +33,39 @@ export function finderRoutes(deps: Deps) {
   r.post('/finder/import', async (c) => {
     const uid = c.get('user').id
     const b = await body(c, ImportRequest)
-    let draft
-    try {
-      draft = await importFromUrl(b.url, {
-        fetchImpl: deps.fetch,
-        timeoutMs: deps.settings.fetchTimeoutMs,
-        maxBytes: deps.settings.fetchMaxBytes,
-      })
-    } catch (e) {
-      if (e instanceof FetchError) throw new ApiError(422, e.message)
-      throw e
+    const opts = {
+      fetchImpl: deps.fetch,
+      timeoutMs: deps.settings.fetchTimeoutMs,
+      maxBytes: deps.settings.fetchMaxBytes,
+      resolve: deps.resolve,
     }
-    const result: ImportResult = { draft, application: null }
+    const linkedin = isLinkedIn(b.url)
+    const result: ImportResult = await (async () => {
+      try {
+        if (!linkedin) return { draft: await importFromUrl(b.url, opts), application: null, needs_details: null }
+        const { draft, problem } = await importLinkedIn(b.url, opts)
+        return { draft, application: null, needs_details: problem }
+      } catch (e) {
+        if (e instanceof FetchError) throw new ApiError(422, e.message)
+        throw e
+      }
+    })()
+    const { draft } = result
     if (b.save) {
+      // Pasting the same job twice opens the role you already have.
+      const [have] = await db.q<{ id: string }>(
+        'select id from applications where user_id = $1 and job_url = $2 and archived_at is null order by created_at limit 1',
+        [uid, draft.job_url],
+      )
+      if (have) return c.json<ImportResult>({ ...result, application: await card(db, have.id), needs_details: null })
+      if (result.needs_details) return c.json(result)
       if (!draft.title || !draft.company_name) throw new ApiError(422, "Couldn't find a job title on that page; add it by hand")
       const companyId = await companyByName(db, uid, draft.company_name)
       result.application = await saveAsApplication(uid, {
         ...draft,
         company_id: companyId,
         pay_max: (draft.pay_min ?? 0) <= (draft.pay_max ?? 0) ? draft.pay_max : null,
-        source: 'import',
+        source: linkedin ? 'linkedin' : 'import',
       })
     }
     return c.json(result)

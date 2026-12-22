@@ -77,7 +77,7 @@ const interviewIcon = computed(() => (props.app.next_interview?.kind === 'phone'
 
     <div v-else-if="app.stage === 'saved'" class="meta-row">
       <span v-if="formatPay(app.pay_min, app.pay_max, app.currency)" class="meta strong">{{ formatPay(app.pay_min, app.pay_max, app.currency) }}</span>
-      <span>{{ app.source === 'finder' ? 'From Finder' : app.source === 'import' ? 'Imported from link' : 'Not applied yet' }}</span>
+      <span>{{ app.source === 'finder' ? 'From Finder' : app.source === 'linkedin' ? 'From LinkedIn' : app.source === 'import' ? 'Imported from link' : 'Not applied yet' }}</span>
     </div>
   </div>
 </template>

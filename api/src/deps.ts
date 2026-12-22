@@ -10,6 +10,8 @@ export interface Deps {
   settings: Settings
   /** Outbound fetch for link import and job boards (tests swap it). */
   fetch: typeof fetch
+  /** DNS lookup for link import (tests swap it; defaults to the system resolver). */
+  resolve?: (host: string) => Promise<string[]>
   /** Fetch used to reach Neon Auth (tests swap in a fake). */
   authFetch: typeof fetch
 }

@@ -213,6 +213,8 @@ export interface JobDraft {
 export interface ImportResult {
   draft: JobDraft
   application: ApplicationCard | null
+  /** Set when the page couldn't be read: show the draft in a form and explain with this message. */
+  needs_details: string | null
 }
 
 export interface RefreshResult {

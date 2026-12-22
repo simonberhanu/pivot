@@ -18,7 +18,15 @@ const roleChild = (base: string): RouteRecordRaw => ({
 export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
-    { path: '/', redirect: '/pipeline' },
+    {
+      path: '/',
+      // Android's share sheet opens the app here (manifest share_target): hand the link to Finder.
+      redirect: (to) => {
+        const { share_url, share_text, share_title } = to.query
+        const shared = [share_url, share_text, share_title].filter((v) => typeof v === 'string').join(' ')
+        return shared ? { path: '/finder', query: { share: shared } } : { path: '/pipeline', query: {} }
+      },
+    },
     {
       path: '/pipeline',
       component: PipelineView,

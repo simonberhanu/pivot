@@ -29,7 +29,10 @@ function isPrivateAddress(ip: string): boolean {
   return v6 === '::' || v6 === '::1' || v6.startsWith('fc') || v6.startsWith('fd') || v6.startsWith('fe80') || v6.startsWith('ff')
 }
 
-export async function assertPublic(url: string): Promise<void> {
+type Resolve = (host: string) => Promise<string[]>
+const dnsResolve: Resolve = async (host) => (await lookup(host, { all: true }).catch(() => [])).map((a) => a.address)
+
+export async function assertPublic(url: string, resolve: Resolve = dnsResolve): Promise<void> {
   let u: URL
   try {
     u = new URL(url)
@@ -38,19 +41,31 @@ export async function assertPublic(url: string): Promise<void> {
   }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new FetchError('Only http(s) links can be imported')
   const host = u.hostname.replace(/^\[|\]$/g, '')
-  const addresses = isIP(host) ? [host] : (await lookup(host, { all: true }).catch(() => [])).map((a) => a.address)
+  const addresses = isIP(host) ? [host] : await resolve(host)
   if (!addresses.length) throw new FetchError(`Could not resolve ${host}`)
   if (addresses.some(isPrivateAddress)) throw new FetchError('That link points to a private address')
 }
 
+export interface FetchOptions {
+  fetchImpl?: typeof fetch
+  timeoutMs?: number
+  maxBytes?: number
+  /** DNS lookup (tests swap it). */
+  resolve?: Resolve
+}
+
+/** A page we were bounced to for signing in, rather than the one asked for. */
+export const isLoginPage = (url: string) =>
+  /\/(login|log-in|signin|sign-in|authwall|checkpoint)(\/|$)/i.test(new URL(url).pathname)
+
 export async function fetchPage(
   url: string,
-  opts: { fetchImpl?: typeof fetch; timeoutMs?: number; maxBytes?: number } = {},
+  opts: FetchOptions = {},
 ): Promise<{ url: string; html: string }> {
   const { fetchImpl = fetch, timeoutMs = 10_000, maxBytes = 2_000_000 } = opts
   let current = url
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    await assertPublic(current)
+    await assertPublic(current, opts.resolve)
     let res: Response
     try {
       res = await fetchImpl(current, {
@@ -250,11 +265,9 @@ export function parseJobPosting(html: string, url: string): JobDraft {
   }
 }
 
-export async function importFromUrl(
-  url: string,
-  opts: { fetchImpl?: typeof fetch; timeoutMs?: number; maxBytes?: number } = {},
-): Promise<JobDraft> {
+export async function importFromUrl(url: string, opts: FetchOptions = {}): Promise<JobDraft> {
   const page = await fetchPage(url, opts)
+  if (isLoginPage(page.url) && !isLoginPage(url)) throw new FetchError('That page needs a sign-in, so Pivot can\'t read it; add the role by hand')
   const draft = parseJobPosting(page.html, page.url)
   if (!draft.company_name) {
     const host = new URL(page.url).hostname.replace(/^www\./, '').split('.')[0] ?? ''

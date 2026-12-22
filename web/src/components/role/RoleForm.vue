@@ -1,16 +1,16 @@
 <script setup lang="ts">
 /* Add / edit a role. Emits the cleaned payload; the parent decides create vs update. */
 import { reactive } from 'vue'
-import type { ApplicationCreate, ApplicationDetail, OpenStage } from '@/api/types'
+import type { ApplicationCreate, ApplicationDetail, JobDraft, OpenStage } from '@/api/types'
 import { EMPLOYMENT_LABEL, OPEN_STAGES, STAGE_LABEL, WORK_MODE_LABEL } from '@/lib/stages'
 
-const props = defineProps<{ initial?: ApplicationDetail; busy: boolean; submitLabel: string; showStage?: boolean }>()
+const props = defineProps<{ initial?: ApplicationDetail; draft?: JobDraft; busy: boolean; submitLabel: string; showStage?: boolean }>()
 const emit = defineEmits<{ submit: [body: ApplicationCreate] }>()
 
-const a = props.initial
+const a = props.initial ?? props.draft
 const form = reactive({
   title: a?.title ?? '',
-  company_name: a?.company.name ?? '',
+  company_name: props.initial?.company.name ?? props.draft?.company_name ?? '',
   stage: 'saved' as OpenStage,
   location: a?.location ?? '',
   work_mode: (a?.work_mode ?? '') as ApplicationCreate['work_mode'] | '',

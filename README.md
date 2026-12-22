@@ -6,7 +6,7 @@ A crisp job search companion for phone and desktop: track every application thro
 
 | Pipeline | Role detail | Finder | Planner |
 |---|---|---|---|
-| Stage pills with counts, cards with badges and progress, Upcoming checklist. On desktop the stages are columns. | Stage stepper, next interview, offer, notes, job description, contacts, reminders. A bottom sheet on phones, a side panel on desktop. | Import any job link, follow companies' Greenhouse / Lever / Ashby boards, save leads. | 7-day strip, tasks and interviews by day, filters by type. |
+| Stage pills with counts, cards with badges and progress, Upcoming checklist. On desktop the stages are columns. | Stage stepper, next interview, offer, notes, job description, contacts, reminders. A bottom sheet on phones, a side panel on desktop. | Import any job link (LinkedIn included), search on LinkedIn, follow companies' Greenhouse / Lever / Ashby boards, save leads. | 7-day strip, tasks and interviews by day, filters by type. |
 
 Sign in with email and password (Neon Auth). Appearance: System / Dark / Light, plus a dark style: Neon Cobalt (default), Synthwave, Signal, Acid or Classic.
 
@@ -36,6 +36,7 @@ Key decisions:
 - **Times are shown and entered in the profile's time zone** (set from the browser at sign-up, editable in Profile).
 - **Sign-in goes through the API.** The app posts email and password to `/api/auth/sign-in` or `/sign-up`; the API calls Neon Auth server-side and returns the session token, which the app sends as `Authorization: Bearer`. That keeps working on iPhone, where Safari blocks Neon Auth's third-party cookie (the same approach as hoops). Every query is scoped by the user's id. `SIGNUP_OPEN=false` closes sign-up. Without `NEON_AUTH_BASE_URL` the API runs single-user as `DEMO_USER_ID` (local development).
 - **Finder** imports a pasted link by reading the page's schema.org `JobPosting` JSON-LD (falls back to OpenGraph), with an SSRF guard (http/https, public addresses only, capped size and redirects). Followed companies' open roles come from the public Greenhouse, Lever and Ashby job-board APIs on **Refresh**.
+- **LinkedIn** has no public job-search API and its terms rule out scraping, so Pivot never crawls it. A pasted LinkedIn job link is cleaned to `/jobs/view/<id>` and that one page is requested once, under Pivot's own user agent. If LinkedIn declines (login wall, block, closed job), the app opens a form pre-filled from the link. "Search jobs on LinkedIn" opens LinkedIn's own search with Finder's text, work mode and date filters. On Android, the installed app appears in the share sheet (`share_target`).
 
 ## Run it locally
 
@@ -86,7 +87,7 @@ api/
   src/
     index.ts (Neon Function entry) · server.ts (local) · app.ts · config.ts · db.ts · db-pg.ts · auth.ts · validate.ts · contract.ts
     routes/     auth · applications · items (notes, interviews) · tasks (+ planner) · finder (+ companies) · misc (me, pipeline, contacts, search)
-    services/   sql (shared JSON SELECTs) · common · stages · pipeline · planner · importer · ats · dates
+    services/   sql (shared JSON SELECTs) · common · stages · pipeline · planner · importer · linkedin · ats · dates
   migrations/   0001_initial.sql
   seed.sql · scripts/ (migrate, seed, build) · tests/
 web/
