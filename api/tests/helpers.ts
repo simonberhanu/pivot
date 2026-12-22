@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, beforeEach } from 'vitest'
 import { createApp } from '../src/app'
@@ -10,7 +10,9 @@ import { splitSql } from '../scripts/sql'
 
 const url = process.env.TEST_DATABASE_URL ?? 'postgresql://postgres@localhost:5432/pivot_test'
 export const db = pgDb(url)
-const SCHEMA = splitSql(readFileSync(join(import.meta.dirname, '..', 'migrations', '0001_initial.sql'), 'utf8'))
+const MIGRATIONS = join(import.meta.dirname, '..', 'migrations')
+const SCHEMA = readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort()
+  .flatMap((f) => splitSql(readFileSync(join(MIGRATIONS, f), 'utf8')))
 const SEED = splitSql(readFileSync(join(import.meta.dirname, '..', 'seed.sql'), 'utf8'))
 
 export const HALCYON = '20000000-0000-0000-0000-000000000001'

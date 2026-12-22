@@ -3,11 +3,10 @@ import type { ApplicationCard, Company, ImportResult, Lead, LeadList, RefreshRes
 import { type AppEnv, type Deps, requireUser, stageCtx } from '../deps'
 import { ApiError, notFound } from '../errors'
 import { fetchBoard } from '../services/ats'
-import { card, companyByName } from '../services/common'
+import { card, companyByName, insertSavedRole } from '../services/common'
 import { FetchError, importFromUrl } from '../services/importer'
 import { importLinkedIn, isLinkedIn } from '../services/linkedin'
 import { LEAD_COLUMNS } from '../services/sql'
-import { recordInitialStage } from '../services/stages'
 import { CompanyCreate, CompanyUpdate, ImportRequest, WORK_MODES, body, intParam, isUuid, oneOf } from '../validate'
 import { setClause } from './applications'
 
@@ -18,17 +17,8 @@ export function finderRoutes(deps: Deps) {
   const { db } = deps
   r.use('*', requireUser(deps))
 
-  async function saveAsApplication(uid: string, f: Record<string, unknown>): Promise<ApplicationCard> {
-    const [row] = await db.q<{ id: string }>(
-      `insert into applications (user_id, company_id, title, stage, location, work_mode, employment_type,
-         pay_min, pay_max, currency, job_url, source, description_md)
-       values ($1, $2, $3, 'saved', $4, $5, $6, $7, $8, $9, $10, $11, $12) returning id`,
-      [uid, f.company_id, f.title, f.location ?? null, f.work_mode ?? null, f.employment_type ?? null,
-        f.pay_min ?? null, f.pay_max ?? null, f.currency ?? 'USD', f.job_url ?? null, f.source, f.description_md ?? null],
-    )
-    await recordInitialStage(await stageCtx(deps, uid), row!.id, 'saved')
-    return card(db, row!.id)
-  }
+  const saveAsApplication = async (uid: string, f: Record<string, unknown>): Promise<ApplicationCard> =>
+    card(db, await insertSavedRole(await stageCtx(deps, uid), f))
 
   r.post('/finder/import', async (c) => {
     const uid = c.get('user').id

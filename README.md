@@ -6,7 +6,7 @@ A crisp job search companion for phone and desktop: track every application thro
 
 | Pipeline | Role detail | Finder | Planner |
 |---|---|---|---|
-| Stage pills with counts, cards with badges and progress, Upcoming checklist. On desktop the stages are columns. | Stage stepper, next interview, offer, notes, job description, contacts, reminders. A bottom sheet on phones, a side panel on desktop. | Import any job link (LinkedIn included), search on LinkedIn, follow companies' Greenhouse / Lever / Ashby boards, save leads. | 7-day strip, tasks and interviews by day, filters by type. |
+| Stage pills with counts, cards with badges and progress, Upcoming checklist. On desktop the stages are columns. | Stage stepper, next interview, offer, notes, job description, contacts, reminders. A bottom sheet on phones, a side panel on desktop. | Search live jobs through Adzuna, import any job link (LinkedIn included), search on LinkedIn, follow companies' Greenhouse / Lever / Ashby boards, save leads. | 7-day strip, tasks and interviews by day, filters by type. |
 
 Sign in with email and password (Neon Auth). Appearance: System / Dark / Light, plus a dark style: Neon Cobalt (default), Synthwave, Signal, Acid or Classic.
 
@@ -35,6 +35,7 @@ Key decisions:
 - **Stage changes go through one service** (`api/src/services/stages.ts`): it records `stage_events` (the stepper's dates), adds a follow-up when a role moves to Applied (after the profile's follow-up days), drops it when the role moves on, creates the offer on Offer and adds a Deadline task for its respond-by date. Scheduling an interview moves a Saved/Applied role to Interview.
 - **Times are shown and entered in the profile's time zone** (set from the browser at sign-up, editable in Profile).
 - **Sign-in goes through the API.** The app posts email and password to `/api/auth/sign-in` or `/sign-up`; the API calls Neon Auth server-side and returns the session token, which the app sends as `Authorization: Bearer`. That keeps working on iPhone, where Safari blocks Neon Auth's third-party cookie (the same approach as hoops). Every query is scoped by the user's id. `SIGNUP_OPEN=false` closes sign-up. Without `NEON_AUTH_BASE_URL` the API runs single-user as `DEMO_USER_ID` (local development).
+- **Live job search** uses Adzuna's official API with each person's own free key, entered under Finder → Connect Adzuna. The key is stored in `job_search_accounts`, is only used by the API, and is never sent back to the browser. Adzuna has no work-mode filter and returns short description extracts, so saved roles link to the full post.
 - **Finder** imports a pasted link by reading the page's schema.org `JobPosting` JSON-LD (falls back to OpenGraph), with an SSRF guard (http/https, public addresses only, capped size and redirects). Followed companies' open roles come from the public Greenhouse, Lever and Ashby job-board APIs on **Refresh**.
 - **LinkedIn** has no public job-search API and its terms rule out scraping, so Pivot never crawls it. A pasted LinkedIn job link is cleaned to `/jobs/view/<id>` and that one page is requested once, under Pivot's own user agent. If LinkedIn declines (login wall, block, closed job), the app opens a form where the person can paste the job page's copied text, which `web/src/lib/jobText.ts` turns into fields. In practice LinkedIn answers servers with 429, so expect the form. "Search jobs on LinkedIn" opens LinkedIn's own search with Finder's text, work mode and date filters. On Android, the installed app appears in the share sheet (`share_target`).
 
@@ -86,9 +87,9 @@ API tests rebuild the schema and reseed before each test; auth tests run against
 api/
   src/
     index.ts (Neon Function entry) · server.ts (local) · app.ts · config.ts · db.ts · db-pg.ts · auth.ts · validate.ts · contract.ts
-    routes/     auth · applications · items (notes, interviews) · tasks (+ planner) · finder (+ companies) · misc (me, pipeline, contacts, search)
-    services/   sql (shared JSON SELECTs) · common · stages · pipeline · planner · importer · linkedin · ats · dates
-  migrations/   0001_initial.sql
+    routes/     auth · applications · items (notes, interviews) · tasks (+ planner) · finder (+ companies) · jobs (Adzuna search) · misc (me, pipeline, contacts, search)
+    services/   sql (shared JSON SELECTs) · common · stages · pipeline · planner · importer · linkedin · adzuna · ats · dates
+  migrations/   0001_initial.sql · 0002_job_search.sql
   seed.sql · scripts/ (migrate, seed, build) · tests/
 web/
   src/

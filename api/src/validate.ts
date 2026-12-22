@@ -2,6 +2,7 @@
 import type { Context } from 'hono'
 import * as v from 'valibot'
 import { ApiError } from './errors'
+import { COUNTRIES, type Country } from './services/adzuna'
 
 export const STAGES = ['saved', 'applied', 'interview', 'offer', 'closed'] as const
 export const CLOSE_REASONS = ['rejected', 'withdrawn', 'declined', 'accepted', 'ghosted'] as const
@@ -185,6 +186,29 @@ export const ImportRequest = v.object({
   url: v.pipe(v.string(), v.url('Enter a full link starting with https://')),
   save: v.optional(v.boolean(), true),
 })
+
+const credential = v.pipe(v.string(), v.trim(), v.regex(/^[A-Za-z0-9]{4,100}$/, 'Only letters and digits, as shown on your Adzuna dashboard'))
+export const JobConnect = v.object({
+  app_id: v.optional(credential),
+  app_key: v.optional(credential),
+  country: v.picklist(Object.keys(COUNTRIES) as [Country, ...Country[]], 'Pick a country from the list'),
+})
+
+export const JobSave = v.pipe(
+  v.object({
+    title: text(200),
+    company_name: text(200),
+    location: maybe(v.pipe(v.string(), v.maxLength(200))),
+    work_mode: maybe(v.picklist(WORK_MODES)),
+    employment_type: maybe(v.picklist(EMPLOYMENT)),
+    pay_min: maybe(money),
+    pay_max: maybe(money),
+    currency: v.optional(v.pipe(v.string(), v.length(3)), 'USD'),
+    url: v.pipe(v.string(), v.regex(/^https?:\/\//, 'Must be a web link'), v.maxLength(2000)),
+    snippet: maybe(v.pipe(v.string(), v.maxLength(5000))),
+  }),
+  v.check(payOrder, 'pay_min cannot be more than pay_max'),
+)
 
 export const Credentials = v.object({
   email: v.pipe(v.string(), v.trim(), v.email('Enter a valid email address'), v.toLowerCase()),

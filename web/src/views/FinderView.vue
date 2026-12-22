@@ -6,6 +6,7 @@ import { useCreateApplication, useFinderMutations, useLeads, type LeadFilters } 
 import { ApiError } from '@/api/client'
 import type { ApplicationCreate, ImportResult } from '@/api/types'
 import ManageCompaniesSheet from '@/components/finder/ManageCompaniesSheet.vue'
+import JobSearchSection from '@/components/finder/JobSearchSection.vue'
 import LeadCard from '@/components/finder/LeadCard.vue'
 import RoleForm from '@/components/role/RoleForm.vue'
 import BottomSheet from '@/components/ui/BottomSheet.vue'
@@ -153,6 +154,11 @@ const synced = computed(() => {
       <button type="button" class="chip" :aria-pressed="chips.pay" @click="chips.pay = !chips.pay"><span>$150K+</span></button>
       <button type="button" class="chip" :aria-pressed="chips.week" @click="chips.week = !chips.week"><span>Last 7 days</span></button>
     </div>
+
+    <JobSearchSection
+      :q="search" :work-mode="filters.workMode ?? null" :min-pay="filters.minPay ?? null" :posted-within-days="filters.postedWithinDays ?? null"
+      :today="today" :tz="tz"
+    />
 
     <a :href="linkedInUrl" target="_blank" rel="noopener noreferrer" class="btn linkedin">
       {{ search.trim() ? `Search “${search.trim()}” on LinkedIn` : 'Search jobs on LinkedIn' }}<ExternalLink :size="16" aria-hidden="true" />

@@ -49,7 +49,7 @@ export const keys = {
 }
 
 /** Everything that shows an application or a task. */
-function invalidateWork(qc: QueryClient, appId?: string) {
+export function invalidateWork(qc: QueryClient, appId?: string) {
   qc.invalidateQueries({ queryKey: keys.pipeline })
   qc.invalidateQueries({ queryKey: keys.planner })
   qc.invalidateQueries({ queryKey: keys.applications })

@@ -217,6 +217,43 @@ export interface ImportResult {
   needs_details: string | null
 }
 
+export interface JobConnection {
+  connected: boolean
+  country: string
+}
+
+/** One Adzuna search result. */
+export interface JobResult {
+  id: string
+  title: string
+  company_name: string
+  location: string | null
+  work_mode: WorkMode | null
+  employment_type: EmploymentType | null
+  pay_min: number | null
+  pay_max: number | null
+  /** Adzuna guessed the pay; the employer didn't state it. */
+  pay_estimated: boolean
+  currency: string
+  url: string
+  posted_at: Instant | null
+  snippet: string | null
+  /** The role in your pipeline, when this job is already saved. */
+  application_id: string | null
+}
+
+export interface JobSearch {
+  total: number
+  next_page: number | null
+  jobs: JobResult[]
+}
+
+export interface JobSave extends Partial<Pick<JobResult, 'location' | 'work_mode' | 'employment_type' | 'pay_min' | 'pay_max' | 'currency' | 'snippet'>> {
+  title: string
+  company_name: string
+  url: string
+}
+
 export interface RefreshResult {
   companies: number
   new_leads: number

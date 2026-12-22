@@ -6,14 +6,14 @@ import { addDays, todayIn } from './dates'
 export const FOLLOW_UP_TITLE = 'Follow up on application'
 export const RESPOND_TITLE = 'Respond to offer'
 
-interface Ctx {
+export interface StageCtx {
   db: Db
   userId: string
   timezone: string
   followUpDays: number
 }
 
-async function ensureOpenTask(ctx: Ctx, appId: string, title: string, kind: string, dueOn: string | null) {
+async function ensureOpenTask(ctx: StageCtx, appId: string, title: string, kind: string, dueOn: string | null) {
   const updated = await ctx.db.q(
     `update tasks set due_on = $3 where application_id = $1 and title = $2 and completed_at is null returning id`,
     [appId, title, dueOn],
@@ -26,7 +26,7 @@ async function ensureOpenTask(ctx: Ctx, appId: string, title: string, kind: stri
   }
 }
 
-async function sideEffects(ctx: Ctx, appId: string, stage: string, previous: string | null) {
+async function sideEffects(ctx: StageCtx, appId: string, stage: string, previous: string | null) {
   const today = todayIn(ctx.timezone)
   if (stage === 'applied') {
     const [a] = await ctx.db.q<{ follow_up_on: string }>(
@@ -56,7 +56,7 @@ async function sideEffects(ctx: Ctx, appId: string, stage: string, previous: str
   }
 }
 
-export async function recordInitialStage(ctx: Ctx, appId: string, stage: string) {
+export async function recordInitialStage(ctx: StageCtx, appId: string, stage: string) {
   await ctx.db.q('insert into stage_events (application_id, from_stage, to_stage) values ($1, null, $2) returning id', [
     appId,
     stage,
@@ -65,7 +65,7 @@ export async function recordInitialStage(ctx: Ctx, appId: string, stage: string)
 }
 
 export async function changeStage(
-  ctx: Ctx,
+  ctx: StageCtx,
   appId: string,
   current: string,
   to: string,
@@ -85,7 +85,7 @@ export async function changeStage(
   await sideEffects(ctx, appId, to, current)
 }
 
-export async function syncOfferDeadline(ctx: Ctx, appId: string) {
+export async function syncOfferDeadline(ctx: StageCtx, appId: string) {
   const [row] = await ctx.db.q<{ stage: string; respond_by: string | null }>(
     `select a.stage, o.respond_by from applications a join offers o on o.application_id = a.id where a.id = $1`,
     [appId],

@@ -6,6 +6,7 @@ import { applicationRoutes } from './routes/applications'
 import { authRoutes } from './routes/auth'
 import { finderRoutes } from './routes/finder'
 import { itemRoutes } from './routes/items'
+import { jobRoutes } from './routes/jobs'
 import { miscRoutes } from './routes/misc'
 import { taskRoutes } from './routes/tasks'
 
@@ -32,6 +33,7 @@ export function createApp(deps: Deps) {
   app.route('/api', itemRoutes(deps))
   app.route('/api', taskRoutes(deps))
   app.route('/api', finderRoutes(deps))
+  app.route('/api', jobRoutes(deps))
   app.route('/api', miscRoutes(deps))
 
   app.notFound((c) => c.json({ detail: 'Not found' }, 404))

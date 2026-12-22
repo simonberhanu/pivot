@@ -4,8 +4,16 @@ import { computed } from 'vue'
 import type { Lead } from '@/api/types'
 import { daysBetween, formatPay, zoned } from '@/lib/format'
 
-const props = defineProps<{ lead: Lead; today: string; tz: string }>()
-const emit = defineEmits<{ save: []; unsave: []; dismiss: [] }>()
+const props = defineProps<{
+  lead: Lead
+  today: string
+  tz: string
+  /** A search result: once saved, the button opens the role; there is nothing to hide. */
+  external?: boolean
+  estimated?: boolean
+  busy?: boolean
+}>()
+const emit = defineEmits<{ save: []; unsave: []; dismiss: []; open: [] }>()
 const saved = computed(() => props.lead.status === 'saved')
 const age = computed(() => {
   if (!props.lead.posted_at) return ''
@@ -24,6 +32,7 @@ const age = computed(() => {
       <div class="meta-row mono">
         <span v-if="formatPay(lead.pay_min, lead.pay_max, lead.currency ?? 'USD')" class="pay">
           {{ formatPay(lead.pay_min, lead.pay_max, lead.currency ?? 'USD') }}
+          <span v-if="estimated" class="est">EST.</span>
         </span>
         <span class="age">{{ age }}</span>
         <span v-if="lead.is_new" class="flag new">NEW</span>
@@ -35,13 +44,14 @@ const age = computed(() => {
         type="button"
         class="icon-btn"
         :class="{ on: saved }"
-        :aria-pressed="saved"
-        :aria-label="saved ? `Remove from Saved: ${lead.title}` : `Save: ${lead.title}`"
-        @click="saved ? emit('unsave') : emit('save')"
+        :aria-pressed="external ? undefined : saved"
+        :aria-label="!saved ? `Save: ${lead.title}` : external ? `Open saved role: ${lead.title}` : `Remove from Saved: ${lead.title}`"
+        :disabled="busy"
+        @click="!saved ? emit('save') : external ? emit('open') : emit('unsave')"
       >
         <Bookmark :size="20" :fill="saved ? 'currentColor' : 'none'" />
       </button>
-      <button v-if="!saved" type="button" class="icon-btn dim" :aria-label="`Hide ${lead.title}`" @click="emit('dismiss')">
+      <button v-if="!saved && !external" type="button" class="icon-btn dim" :aria-label="`Hide ${lead.title}`" @click="emit('dismiss')">
         <X :size="18" />
       </button>
     </div>
@@ -99,6 +109,9 @@ const age = computed(() => {
 .pay {
   font-size: 12px;
   font-weight: 500;
+}
+.est {
+  color: var(--faint);
 }
 .age {
   font-size: 11px;

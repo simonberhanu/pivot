@@ -1,6 +1,7 @@
 import type { ApplicationCard, ApplicationDetail, Profile, Task } from '../contract'
 import type { Db } from '../db'
 import { ApiError, notFound } from '../errors'
+import { type StageCtx, recordInitialStage } from './stages'
 import { CARD_COLUMNS, CARD_FROM, DETAIL_EXTRA, TASK_COLUMNS, TASK_FROM } from './sql'
 
 export async function getProfile(db: Db, userId: string): Promise<Profile> {
@@ -76,4 +77,17 @@ export async function companyByName(db: Db, userId: string, name: string): Promi
   ])
   if (!again) throw new ApiError(500, 'Could not save the company')
   return again.id
+}
+
+/** Create a role in Saved from an import, a followed board or a job search. */
+export async function insertSavedRole(ctx: StageCtx, f: Record<string, unknown>): Promise<string> {
+  const [row] = await ctx.db.q<{ id: string }>(
+    `insert into applications (user_id, company_id, title, stage, location, work_mode, employment_type,
+       pay_min, pay_max, currency, job_url, source, description_md)
+     values ($1, $2, $3, 'saved', $4, $5, $6, $7, $8, $9, $10, $11, $12) returning id`,
+    [ctx.userId, f.company_id, f.title, f.location ?? null, f.work_mode ?? null, f.employment_type ?? null,
+      f.pay_min ?? null, f.pay_max ?? null, f.currency ?? 'USD', f.job_url ?? null, f.source, f.description_md ?? null],
+  )
+  await recordInitialStage(ctx, row!.id, 'saved')
+  return row!.id
 }
