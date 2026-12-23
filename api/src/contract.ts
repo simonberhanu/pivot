@@ -217,41 +217,32 @@ export interface ImportResult {
   needs_details: string | null
 }
 
-export interface JobConnection {
-  connected: boolean
-  country: string
-}
-
-/** One Adzuna search result. */
+/** One live search result, from Himalayas. */
 export interface JobResult {
+  /** "company/job-slug" on Himalayas. */
   id: string
   title: string
   company_name: string
   location: string | null
   work_mode: WorkMode | null
   employment_type: EmploymentType | null
+  /** Yearly pay. */
   pay_min: number | null
   pay_max: number | null
-  /** Adzuna guessed the pay; the employer didn't state it. */
-  pay_estimated: boolean
+  /** Pay quoted by the hour, week or month, e.g. "$60–$80 an hour". */
+  pay_text: string | null
   currency: string
   url: string
   posted_at: Instant | null
-  snippet: string | null
   /** The role in your pipeline, when this job is already saved. */
   application_id: string | null
 }
 
 export interface JobSearch {
-  total: number
+  /** Null when pay or date filters apply, because Himalayas can't count those. */
+  total: number | null
   next_page: number | null
   jobs: JobResult[]
-}
-
-export interface JobSave extends Partial<Pick<JobResult, 'location' | 'work_mode' | 'employment_type' | 'pay_min' | 'pay_max' | 'currency' | 'snippet'>> {
-  title: string
-  company_name: string
-  url: string
 }
 
 export interface RefreshResult {

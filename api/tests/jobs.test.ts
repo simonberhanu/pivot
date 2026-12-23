@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { client, db, json, useDatabase } from './helpers'
+import { client, json, useDatabase } from './helpers'
 
 useDatabase()
 
-const RAW = {
-  id: '5012345678', title: 'Senior <strong>Product Designer</strong> &amp; Lead (Remote)', created: '2026-12-20T08:00:00Z',
-  description: 'Design things for\n robots…', redirect_url: 'https://www.adzuna.com/land/ad/5012345678?se=abc&v=1',
-  company: { display_name: 'Acme Robotics' }, location: { display_name: 'Austin, Travis County' },
-  salary_min: 150000.4, salary_max: 180000, salary_is_predicted: '0', contract_time: 'full_time', contract_type: 'permanent',
-}
+const NOW = Math.floor(Date.now() / 1000)
+/** The shape himalayas.app/jobs/api/search returned on 2026-12-23. */
+const raw = (n: number, over: object = {}) => ({
+  title: `Product Designer ${n} &amp; Lead`, excerpt: 'Short', companyName: 'Acme Robotics', companySlug: 'acme', employmentType: 'Full Time',
+  minSalary: 150000, maxSalary: 180000, salaryPeriod: 'annual', currency: 'USD', locationRestrictions: ['United States'],
+  description: '<div>\n<h3>About</h3><ul><li>Design things</li></ul></div>', pubDate: NOW - 3600,
+  applicationLink: `https://himalayas.app/companies/acme/jobs/designer-${n}?utm_source=api`, guid: `https://himalayas.app/companies/acme/jobs/designer-${n}`, ...over,
+})
+const page = (from: number, over: (i: number) => object = () => ({})) => Array.from({ length: 20 }, (_, i) => raw(from + i, over(i)))
 
-function adzuna(answer: (url: URL) => Response = () => Response.json({ count: 45, results: Array(20).fill(RAW).map((r, i) => (i ? { ...r, id: `${i}`, redirect_url: `https://www.adzuna.com/land/ad/${i}?se=a` } : r)) })) {
+function himalayas(answer: (url: URL) => Response) {
   const asked: URL[] = []
   const impl: typeof fetch = async (input) => {
     asked.push(new URL(String(input)))
@@ -18,82 +21,78 @@ function adzuna(answer: (url: URL) => Response = () => Response.json({ count: 45
   }
   return { asked, api: client({ fetch: impl }) }
 }
-const KEY = { app_id: 'abcd1234', app_key: 'secretkey9876', country: 'us' }
+const list = (jobs: object[], totalCount = 45) => Response.json({ totalCount, jobs })
 
 describe('job search', () => {
-  it('connects, searches with the filters, and never returns the key', async () => {
-    const { api, asked } = adzuna()
-    expect(await json(await api.get('/jobs/connection'))).toEqual({ connected: false, country: 'us' })
-    const put = await api.put('/jobs/connection', KEY)
-    expect(await put.text()).not.toContain(KEY.app_key)
-    const r = await json(await api.get('/jobs/search?q=product%20designer&where=Austin&work_mode=remote&min_pay=150000&posted_within_days=7&page=2'))
-    const u = asked.at(-1)!
-    expect(u.origin + u.pathname).toBe('https://api.adzuna.com/v1/api/jobs/us/search/2')
-    expect(Object.fromEntries(u.searchParams)).toEqual({
-      app_id: KEY.app_id, app_key: KEY.app_key, results_per_page: '20', what: 'product designer remote', where: 'Austin',
-      salary_min: '150000', max_days_old: '7',
-    })
+  it('searches one page and maps the results', async () => {
+    const { api, asked } = himalayas(() => list(page(0)))
+    const r = await json(await api.get('/jobs/search?q=product%20designer&country=us&page=2'))
+    expect(asked.map(String)).toEqual(['https://himalayas.app/jobs/api/search?q=product+designer&page=2&country=us'])
     expect([r.total, r.next_page, r.jobs.length]).toEqual([45, 3, 20])
     expect(r.jobs[0]).toEqual({
-      id: '5012345678', title: 'Senior Product Designer & Lead (Remote)', company_name: 'Acme Robotics', location: 'Austin, Travis County',
-      work_mode: 'remote', employment_type: 'full_time', pay_min: 150000, pay_max: 180000, pay_estimated: false, currency: 'USD',
-      url: RAW.redirect_url, posted_at: RAW.created, snippet: 'Design things for robots…', application_id: null,
+      id: 'acme/designer-0', title: 'Product Designer 0 & Lead', company_name: 'Acme Robotics', location: 'Remote, United States', work_mode: 'remote',
+      employment_type: 'full_time', pay_min: 150000, pay_max: 180000, pay_text: null, currency: 'USD',
+      url: 'https://himalayas.app/companies/acme/jobs/designer-0?utm_source=api', posted_at: new Date((NOW - 3600) * 1000).toISOString(), application_id: null,
     })
-    expect(JSON.stringify(r)).not.toContain(KEY.app_key)
   })
 
-  it('saves a result once and marks it saved even when the tracking link changes', async () => {
-    const { api } = adzuna()
-    await api.put('/jobs/connection', KEY)
-    const job = (await json(await api.get('/jobs/search?q=designer'))).jobs[0]
-    const first = await api.post('/jobs/save', job)
+  it('keeps hourly pay as hourly, and names your country first', async () => {
+    const { api } = himalayas(() => list([
+      raw(1, { salaryPeriod: 'hourly', minSalary: 61, maxSalary: 120.5, locationRestrictions: ['Canada', 'Mexico', 'United States'] }),
+      raw(2, { minSalary: null, maxSalary: null, currency: null, locationRestrictions: [] }),
+      raw(3, { applicationLink: 'javascript:alert(1)' }),
+    ], 3))
+    const r = await json(await api.get('/jobs/search?q=designer&country=us'))
+    expect(r.jobs.map((j: any) => [j.pay_min, j.pay_text, j.location])).toEqual([
+      [null, '$61–$120.50 an hour', 'Remote, United States + 2 more countries'],
+      [null, null, 'Remote, worldwide'],
+    ])
+    expect(r.next_page).toBe(null)
+  })
+
+  it('filters by pay itself, reading a few pages at most', async () => {
+    const { api, asked } = himalayas((u) => list(page(Number(u.searchParams.get('page')) * 100, (i) =>
+      i === 0 ? {} : i === 1 ? { salaryPeriod: 'hourly', minSalary: 70, maxSalary: 90 } : i === 2 ? { currency: 'INR', minSalary: 2_000_000, maxSalary: 3_000_000 } : { minSalary: 90000, maxSalary: 110000 }), 400))
+    const r = await json(await api.get('/jobs/search?q=designer&min_pay=150000'))
+    expect([asked.length, r.jobs.length, r.total, r.next_page]).toEqual([3, 6, null, 4])
+  })
+
+  it('filters by date newest first and stops at the first old job', async () => {
+    const { api, asked } = himalayas(() => list(page(0, (i) => ({ pubDate: NOW - i * 86_400 })), 400))
+    const r = await json(await api.get('/jobs/search?q=designer&posted_within_days=7'))
+    expect([asked.length, asked[0]!.searchParams.get('sort'), r.jobs.length, r.next_page]).toEqual([1, 'recent', 7, null])
+  })
+
+  it('saves the full job from Himalayas, once', async () => {
+    const { api, asked } = himalayas((u) => (u.pathname.endsWith('/search') ? list([raw(1)], 1) : Response.json({ job: raw(1, { salaryPeriod: 'hourly', minSalary: 61, maxSalary: 120 }) })))
+    const first = await api.post('/jobs/save', { id: 'acme/designer-1' })
     expect(first.status).toBe(201)
+    expect(asked[0]!.pathname).toBe('/jobs/api/companies/acme/jobs/designer-1')
     const saved = await json(first)
-    expect([saved.title, saved.company.name, saved.stage, saved.source]).toEqual([job.title, 'Acme Robotics', 'saved', 'adzuna'])
-    const again = await json(await api.post('/jobs/save', { ...job, url: 'https://www.adzuna.com/land/ad/5012345678?se=other' }))
-    expect(again.id).toBe(saved.id)
+    expect([saved.title, saved.company.name, saved.stage, saved.source, saved.pay_min]).toEqual(['Product Designer 1 & Lead', 'Acme Robotics', 'saved', 'himalayas', null])
+    const full = await json(await api.get(`/applications/${saved.id}`))
+    expect(full.description_md).toBe('Pay: $61–$120 an hour\n\n## About\n\n- Design things')
+    expect(full.job_url).toContain('https://himalayas.app/companies/acme/jobs/designer-1')
+    const again = await api.post('/jobs/save', { id: 'acme/designer-1' })
+    expect([again.status, (await json(again)).id, asked.length]).toEqual([200, saved.id, 1])
     expect((await json(await api.get('/jobs/search?q=designer'))).jobs[0].application_id).toBe(saved.id)
   })
 
-  it('does not keep a key Adzuna rejects', async () => {
-    const { api } = adzuna(() => new Response('{}', { status: 401 }))
-    const r = await api.put('/jobs/connection', KEY)
-    expect(r.status).toBe(422) // never 401: that would sign the person out
-    expect((await json(r)).detail).toMatch(/didn't accept/)
-    expect((await json(await api.get('/jobs/connection'))).connected).toBe(false)
-  })
-
-  it('changes country without the key, and forgets the key on disconnect', async () => {
-    const { api, asked } = adzuna()
-    expect((await api.put('/jobs/connection', { country: 'gb' })).status).toBe(422)
-    await api.put('/jobs/connection', KEY)
-    expect(await json(await api.put('/jobs/connection', { country: 'gb' }))).toEqual({ connected: true, country: 'gb' })
-    expect(asked.at(-1)!.pathname).toContain('/jobs/gb/')
-    expect((await api.del('/jobs/connection')).status).toBe(204)
-    expect((await db.pool.query('select * from job_search_accounts')).rowCount).toBe(0)
-    expect((await api.get('/jobs/search?q=designer')).status).toBe(422)
-  })
-
-  it('explains limits and failures without leaking the request', async () => {
-    let mode = 200
-    const { api } = adzuna(() => {
-      if (mode === 0) throw new Error(`failed https://api.adzuna.com?app_key=${KEY.app_key}`)
-      return mode === 200 ? Response.json({ count: 0, results: [] }) : new Response('x', { status: mode })
+  it('explains closed jobs, limits and failures', async () => {
+    let status = 410
+    const { api, asked } = himalayas(() => {
+      if (!status) throw new Error('boom')
+      return new Response('{}', { status })
     })
-    await api.put('/jobs/connection', KEY)
-    for (const [m, msg] of [[429, /limit/], [500, /500/], [0, /reach Adzuna/]] as const) {
-      mode = m
+    expect((await json(await api.post('/jobs/save', { id: 'acme/designer-1' }))).detail).toMatch(/closed/)
+    for (const [s, msg] of [[429, /busy/], [500, /500/], [0, /reach Himalayas/]] as const) {
+      status = s
       const r = await api.get('/jobs/search?q=designer')
-      const t = await r.text()
-      expect([r.status, msg.test(t), t.includes(KEY.app_key)]).toEqual([422, true, false])
+      expect([r.status, msg.test((await json(r)).detail)]).toEqual([422, true])
     }
-  })
-
-  it('marks estimated pay and rejects unsafe links', async () => {
-    const { api } = adzuna(() => Response.json({ count: 2, results: [{ ...RAW, salary_is_predicted: '1' }, { ...RAW, id: '2', redirect_url: 'javascript:alert(1)' }] }))
-    await api.put('/jobs/connection', KEY)
-    const r = await json(await api.get('/jobs/search?q=designer'))
-    expect([r.jobs.length, r.jobs[0].pay_estimated, r.next_page]).toEqual([1, true, null])
-    expect((await api.post('/jobs/save', { ...r.jobs[0], url: 'javascript:alert(1)' })).status).toBe(422)
+    const before = asked.length
+    for (const id of ['../../admin', 'acme', 'acme/..', 'a/b/c', 'a/b?x=1']) expect((await api.post('/jobs/save', { id })).status).toBe(422)
+    expect((await api.get('/jobs/search?q=designer&country=usa')).status).toBe(422)
+    expect(asked.length).toBe(before)
   })
 })

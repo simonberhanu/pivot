@@ -10,11 +10,12 @@ const props = defineProps<{
   tz: string
   /** A search result: once saved, the button opens the role; there is nothing to hide. */
   external?: boolean
-  estimated?: boolean
+  payText?: string | null
   busy?: boolean
 }>()
 const emit = defineEmits<{ save: []; unsave: []; dismiss: []; open: [] }>()
 const saved = computed(() => props.lead.status === 'saved')
+const pay = computed(() => props.payText || formatPay(props.lead.pay_min, props.lead.pay_max, props.lead.currency ?? 'USD'))
 const age = computed(() => {
   if (!props.lead.posted_at) return ''
   const d = daysBetween(zoned(props.lead.posted_at, props.tz).date, props.today)
@@ -30,10 +31,7 @@ const age = computed(() => {
       <span v-else class="title">{{ lead.title }}</span>
       <div class="where">{{ [lead.company.name, lead.location].filter(Boolean).join(' · ') }}</div>
       <div class="meta-row mono">
-        <span v-if="formatPay(lead.pay_min, lead.pay_max, lead.currency ?? 'USD')" class="pay">
-          {{ formatPay(lead.pay_min, lead.pay_max, lead.currency ?? 'USD') }}
-          <span v-if="estimated" class="est">EST.</span>
-        </span>
+        <span v-if="pay" class="pay">{{ pay }}</span>
         <span class="age">{{ age }}</span>
         <span v-if="lead.is_new" class="flag new">NEW</span>
         <span v-if="saved" class="flag">IN SAVED</span>
@@ -109,9 +107,6 @@ const age = computed(() => {
 .pay {
   font-size: 12px;
   font-weight: 500;
-}
-.est {
-  color: var(--faint);
 }
 .age {
   font-size: 11px;
